@@ -275,10 +275,22 @@ end
 -- 세차
 ----------------------------------------------------------------------
 Config.Wash = {
-	CashPerDirt = 10, -- 오염 덩어리 하나 터뜨릴 때 즉시 +$
+	CashPerDirt = 10, -- 오염 덩어리 하나 터뜨릴 때 기본 +$
 	XpPerDirt = 2,
-	WaterGunRange = 18, -- studs
 	DirtHitsToPop = 3, -- 워터건 몇 번 맞아야 터지는지
+	HitInterval = 0.11, -- 클라이언트가 같은 덩어리에 맞았다고 보내는 최소 간격 (초)
+	ServerMaxHitsPerSecond = 14, -- 서버 검증: 초당 이보다 많은 명중은 버린다
+	WaterGunRange = 22, -- studs (서버는 +6 여유를 두고 검사)
+	DirtSize = { Min = 1.5, Max = 2.6 }, -- 덩어리 지름 (studs)
+	DirtMinSpacing = 2.2, -- 덩어리끼리 최소 간격
+
+	-- 연속으로 터뜨리면 콤보: ComboWindow 초 안에 다음 덩어리를 터뜨리면 단계 +1
+	ComboWindow = 1.6,
+	ComboBonusPerStep = 2, -- 콤보 1단계당 +$
+	ComboMaxSteps = 5,
+
+	CompletionBonus = 50, -- 전부 터뜨리면 받는 정산 보너스
+	CompletionXp = 30,
 }
 
 ----------------------------------------------------------------------
@@ -319,6 +331,28 @@ Config.Tutorial = {
 	DurationSeconds = 60,
 	CarTypeId = "Sedan",
 	FreeCar = true, -- 첫 세단은 무료로 지급
+	-- Studio 에서는 저장이 꺼져 있는 경우가 많아, 매번 튜토리얼을 다시 보여 준다
+	AlwaysInStudio = true,
+}
+
+----------------------------------------------------------------------
+-- 사운드 (rbxasset:// 은 Studio/클라이언트 기본 내장 파일. 원하는 rbxassetid:// 로 바꿔도 된다)
+----------------------------------------------------------------------
+Config.Sounds = {
+	Spray = "rbxasset://sounds/swoosh.wav",
+	Pop = "rbxasset://sounds/electronicpingshort.wav",
+	Complete = "rbxasset://sounds/victory.wav",
+}
+
+----------------------------------------------------------------------
+-- 차량 모델 (가져온 에셋이 있을 때 쓰는 크기, studs)
+----------------------------------------------------------------------
+Config.CarModel = {
+	BodyAsset = "sedan_body", -- ServerStorage.Assets 안 모델 (Body + Trim_Glass MeshPart)
+	WheelAsset = "wheel_basic",
+	BodyLength = 16,
+	WheelDiameter = 2.6,
+	DirtyBodyColor = Color3.fromRGB(122, 104, 82), -- 인수 직후 칙칙한 차체 색
 }
 
 ----------------------------------------------------------------------
@@ -329,7 +363,7 @@ Config.Layout = {
 	FloorY = 0.1,
 	GroundSize = Vector2.new(240, 220),
 	Spawn = Vector3.new(0, 0, 34),
-	Bay = { Position = Vector3.new(0, 0, 0), Size = Vector2.new(32, 26) },
+	Bay = { Position = Vector3.new(0, 0, 0), Size = Vector2.new(32, 26), OverflowSpacing = 24 },
 	AuctionBoard = { Position = Vector3.new(-38, 0, 16), FaceToward = Vector3.new(0, 0, 34) },
 	InstantBuy = { Position = Vector3.new(-38, 0, 30) },
 	Showroom = { Position = Vector3.new(52, 0, 4), SlotSpacing = 18 },

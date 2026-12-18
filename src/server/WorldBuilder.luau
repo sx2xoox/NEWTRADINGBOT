@@ -12,10 +12,10 @@
 --
 -- Workspace 에 이미 "Junkyard" 가 있으면 (Studio 에서 손으로 다듬은 경우) 새로 만들지 않는다.
 
-local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local AssetUtil = require(script.Parent:WaitForChild("AssetUtil"))
 
 local Layout = Config.Layout
 local FLOOR = Layout.FloorY
@@ -159,45 +159,8 @@ local function addBillboard(adornee: BasePart, text: string, offsetY: number)
 	gui.Parent = adornee
 end
 
--- ServerStorage.Assets 에 모델이 있으면 복제해서 pivot 을 바닥 기준점에 맞춘다.
--- 가져온 모델 크기가 제각각이라 가장 긴 변이 targetSize(studs)가 되도록 맞춘다.
-local function tryPlaceAsset(assetName: string, floorCFrame: CFrame, parent: Instance, targetSize: number?): Instance?
-	local assets = ServerStorage:FindFirstChild("Assets")
-	local template = assets and assets:FindFirstChild(assetName)
-	if not template then
-		return nil
-	end
-	local clone = template:Clone()
-	if targetSize and clone:IsA("Model") then
-		local extents = clone:GetExtentsSize()
-		local longest = math.max(extents.X, extents.Y, extents.Z)
-		if longest > 0 then
-			clone:ScaleTo(clone:GetScale() * targetSize / longest)
-		end
-	end
-	if clone:IsA("Model") then
-		-- 가져온 모델의 pivot 위치는 Studio 가져오기 설정에 따라 달라서,
-		-- 바운딩 박스 "밑면 중앙"이 floorCFrame 에 오도록 직접 맞춘다.
-		clone:PivotTo(CFrame.new(clone:GetPivot().Position))
-		local boxCf, boxSize = clone:GetBoundingBox()
-		local bottomCenter = boxCf.Position - Vector3.new(0, boxSize.Y / 2, 0)
-		local pivotOffset = clone:GetPivot().Position - bottomCenter
-		clone:PivotTo(floorCFrame * CFrame.new(pivotOffset))
-	elseif clone:IsA("BasePart") then
-		clone.CFrame = floorCFrame * CFrame.new(0, clone.Size.Y / 2, 0)
-	end
-	for _, d in clone:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-		end
-	end
-	if clone:IsA("BasePart") then
-		clone.Anchored = true
-	end
-	clone.Name = assetName
-	clone.Parent = parent
-	return clone
-end
+-- ServerStorage.Assets 에 모델이 있으면 기본 파트 대신 그 모델을 놓는다 (AssetUtil 참고)
+local tryPlaceAsset = AssetUtil.Place
 
 local function yawToward(from: Vector3, to: Vector3): CFrame
 	local flatTo = Vector3.new(to.X, from.Y, to.Z)

@@ -12,6 +12,15 @@ local EVENT_NAMES = {
 	CashPopup = true, -- 서버 -> 클라: (amount: number, reason: string?) 화면에 +$ 표시
 	Notify = true, -- 서버 -> 클라: (message: string) 토스트 알림
 	LevelUp = true, -- 서버 -> 클라: (newLevel: number)
+
+	-- Day 2: 세차
+	WashHit = true, -- 클라 -> 서버: (dirt: BasePart) 워터건이 오염 덩어리를 맞힘
+	DirtPopped = true, -- 서버 -> 전체: (position: Vector3, cash: number, combo: number, ownerUserId: number)
+	WashProgress = true, -- 서버 -> 소유자: (popped: number, total: number)
+	WashComplete = true, -- 서버 -> 소유자: (summary: { WashCash, Bonus, Total, Seconds })
+
+	-- Day 2: 튜토리얼
+	TutorialState = true, -- 서버 -> 클라: (state: { Active, Step, EndsAt, Total })
 }
 
 local Remotes = {}
