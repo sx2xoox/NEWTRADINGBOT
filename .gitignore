@@ -1,0 +1,11 @@
+# Rojo 빌드 결과물
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+sourcemap.json
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.vscode/
