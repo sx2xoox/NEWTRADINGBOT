@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local UiScale = require(Shared:WaitForChild("UiScale"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
@@ -51,7 +52,8 @@ end
 
 local function floatingText(anchor: BasePart, text: string, color: Color3, big: boolean)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(if big then 220 else 160, if big then 64 else 48)
+	local uiScale = UiScale.Get()
+	gui.Size = UDim2.fromOffset((if big then 220 else 160) * uiScale, (if big then 64 else 48) * uiScale)
 	gui.StudsOffset = Vector3.new(0, 1, 0)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
@@ -76,12 +78,12 @@ local function floatingText(anchor: BasePart, text: string, color: Color3, big: 
 	-- 톡 튀어나왔다가 위로 떠오르며 사라짐
 	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
-	TweenService:Create(gui, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+	TweenService:Create(gui, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		StudsOffset = Vector3.new(0, 4, 0),
 	}):Play()
-	task.delay(0.45, function()
-		TweenService:Create(label, TweenInfo.new(0.45), { TextTransparency = 1 }):Play()
-		TweenService:Create(stroke, TweenInfo.new(0.45), { Transparency = 1 }):Play()
+	task.delay(0.7, function()
+		TweenService:Create(label, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+		TweenService:Create(stroke, TweenInfo.new(0.5), { Transparency = 1 }):Play()
 	end)
 end
 
@@ -162,12 +164,15 @@ screen.Parent = playerGui
 local progress = Instance.new("Frame")
 progress.Name = "WashProgress"
 progress.AnchorPoint = Vector2.new(0.5, 0)
-progress.Position = UDim2.new(0.5, 0, 0, 62)
+progress.Position = UDim2.new(0.5, 0, 0, 106) -- HUD 바(8~52)와 토스트(64~100) 아래
 progress.Size = UDim2.fromOffset(300, 34)
 progress.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
 progress.BackgroundTransparency = 0.15
 progress.Visible = false
 progress.Parent = screen
+UiScale.Attach(progress, function(scale)
+	progress.Position = UDim2.new(0.5, 0, 0, 106 * scale)
+end)
 local progressCorner = Instance.new("UICorner")
 progressCorner.CornerRadius = UDim.new(0, 17)
 progressCorner.Parent = progress
@@ -256,7 +261,8 @@ local function showSummary(summary: { WashCash: number, Bonus: number, Total: nu
 	line("완료 보너스  " .. Format.Money(summary.Bonus), 22, COMBO_ORANGE, 4)
 	line("합계  +" .. Format.Money(summary.Total), 30, CASH_GREEN, 5)
 
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+	TweenService
+		:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = UiScale.Get() })
 		:Play()
 	playSound(screen, Config.Sounds.Complete, 1, 0.6)
 	task.delay(5, function()

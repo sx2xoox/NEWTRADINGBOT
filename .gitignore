@@ -10,3 +10,4 @@ sourcemap.json
 Thumbs.db
 .vscode/
 build/
+globalTypes.d.luau

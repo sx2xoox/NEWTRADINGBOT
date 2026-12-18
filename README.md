@@ -21,13 +21,22 @@ src/shared/   → ReplicatedStorage.Shared
   Config.luau               차종, 가격, 부품, 도색, 가치 산정, 레벨, 경매, 맵 배치 테이블
   Format.luau               $1,234 형식 숫자 표시
   Remotes.luau              RemoteEvent 단일 진입점
+  UiScale.luau              작은 화면(가로 휴대폰)에서 HUD·안내 카드를 줄이는 헬퍼
 src/server/   → ServerScriptService.Server
-  Main.server.luau          서버 진입점
+  Main.server.luau          서버 진입점 (서비스 초기화 순서, DataService.Start 는 마지막)
   DataService.luau          현금, 부품, 레벨/XP, 전시 슬롯 저장 (DataStore)
   WorldBuilder.luau         맵 배치 (기본 파트, Assets 모델이 있으면 자동 교체)
   AuctionBoard.luau         NPC 경매 보드 (Day 1은 표시만)
+  AssetUtil.luau            ServerStorage.Assets 모델 복제·크기 맞춤·바닥 배치
+  CarService.luau           작업 차량 스폰 (에셋 조립 또는 기본 파트), Body 만 도색
+  WashService.luau          오염 덩어리 배치, 명중 서버 검증, 콤보·완료 보너스
+  WaterGunTool.luau         워터건 Tool 지급 (StarterGear 포함), 거치대 ProximityPrompt
+  TutorialService.luau      첫 접속 60초 튜토리얼 (세단 + 워터건 + 첫 정산)
 src/client/   → StarterPlayer.StarterPlayerScripts.Client
   HUD.client.luau           상단 HUD: 현금, 부품, 레벨/XP 바, +$ 연출, 토스트
+  WaterGun.client.luau      분사 입력 (Input Action System), 조준·자동 조준, 물줄기, 명중 전송
+  WashFX.client.luau        터질 때 파티클·+$ 글자·팝 소리·화면 흔들림, 진행 바, 정산 패널
+  Tutorial.client.luau      목표 카드, 남은 시간, 내 차 Highlight
 assets/models/              Tripo 원본 .glb
 assets/roblox_ready/        Blender 후처리한 Roblox용 .fbx (Studio에는 이것을 가져온다)
 tools/blender/              후처리 스크립트
@@ -55,6 +64,32 @@ tools/blender/              후처리 스크립트
 5. **Play(F5)**를 누릅니다.
 
 이후 이 저장소의 파일을 고치면 Studio에 바로 반영됩니다.
+
+### 조작 (세차)
+
+| 입력 | 분사 | 조준 |
+|---|---|---|
+| 마우스·키보드 | 왼쪽 버튼을 누르고 있기 | 마우스 커서 |
+| 터치 | 오른쪽 아래 💦 분사 버튼을 누르고 있기 | 화면 가운데 (원뿔 14° 안의 보이는 진흙 자동 조준) |
+| 게임패드 | R2 | 화면 가운데 (자동 조준) |
+
+분사는 Input Action System(`InputContext` / `InputAction`)으로 받습니다. 터치에서는 `Tool.Activated`가 누르고 있는 동안 계속 오지 않아서 쓰지 않습니다.
+
+### 코드 검사
+
+```bash
+rojo sourcemap default.project.json -o sourcemap.json
+```
+
+```bash
+luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=globalTypes.d.luau src
+```
+
+```bash
+selene src && stylua --check src
+```
+
+`globalTypes.d.luau`는 [luau-lsp 저장소](https://github.com/JohnnyMorganz/luau-lsp/blob/main/scripts/globalTypes.d.luau)에서 받습니다.
 
 ### 방법 B: 플레이스 파일로 열기
 
@@ -129,7 +164,7 @@ Tripo에서 받은 GLB에서 meshopt 압축과 양자화만 푼 원본입니다.
 ## 진행 상황
 
 - [x] **Day 1**: Config, DataService, HUD, 맵 배치, 1차 에셋 5종 (Blender 후처리 포함)
-- [ ] **Day 2**: 세차 손맛 (튜토리얼 세단 스폰, 오염 Part, 워터건 툴, +$ 연출, 60초 첫 정산)
+- [x] **Day 2**: 세차 손맛 (튜토리얼 세단 스폰, 오염 Part, 워터건 툴, +$ 연출, 60초 첫 정산). Studio 플레이테스트(휴대폰 기기 시뮬레이터)로 확인
 - [ ] Day 3: 즉시 구매와 경매 입찰, 부품 교체
 - [ ] Day 4: 도색, 다이노 테스트
 - [ ] Day 5: 판매, 전시장, 압축기

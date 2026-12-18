@@ -114,7 +114,7 @@ end
 
 local function deepCopy<T>(value: T): T
 	if type(value) ~= "table" then
-		return value
+		return value :: any
 	end
 	local copy = {}
 	for k, v in value :: any do
@@ -179,7 +179,7 @@ local function loadPlayer(player: Player)
 		if ok then
 			canSave = true
 			if type(result) == "table" then
-				reconcile(result, data)
+				reconcile(result, data :: any)
 				data = result :: any
 			end
 		else
@@ -204,7 +204,7 @@ function DataService.Save(player: Player): boolean
 	if not profile or not profile.CanSave or not store then
 		return false
 	end
-	local activeStore = store
+	local activeStore = store :: DataStore
 	local snapshot = deepCopy(profile.Data)
 	local ok = withRetries("저장 " .. player.Name, function()
 		activeStore:UpdateAsync(keyFor(player), function()

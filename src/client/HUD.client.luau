@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local UiScale = require(Shared:WaitForChild("UiScale"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
@@ -19,7 +20,7 @@ local PILL_BG = Color3.fromRGB(20, 22, 28)
 local CASH_GREEN = Color3.fromRGB(90, 230, 110)
 local LEVEL_BLUE = Color3.fromRGB(80, 170, 255)
 
-local PART_ICONS = { Wheel = "🛞", Engine = "⚙️", Spoiler = "🪽" }
+local PART_ICONS: { [string]: string } = { Wheel = "🛞", Engine = "⚙️", Spoiler = "🪽" }
 
 ----------------------------------------------------------------------
 -- UI 생성
@@ -141,6 +142,12 @@ toast.TextSize = 22
 toast.TextColor3 = Color3.new(1, 1, 1)
 toast.Text = ""
 toast.Parent = screen
+
+-- 작은 화면에서는 상단 바 · 토스트를 함께 줄인다
+UiScale.Attach(bar)
+UiScale.Attach(toast, function(scale)
+	toast.Position = UDim2.new(0.5, 0, 0, 64 * scale)
+end)
 local toastPad = Instance.new("UIPadding")
 toastPad.PaddingLeft = UDim.new(0, 14)
 toastPad.PaddingRight = UDim.new(0, 14)

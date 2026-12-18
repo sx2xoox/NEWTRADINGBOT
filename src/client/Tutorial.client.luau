@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared:WaitForChild("Format"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local UiScale = require(Shared:WaitForChild("UiScale"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
@@ -36,6 +37,7 @@ card.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
 card.BackgroundTransparency = 0.1
 card.Visible = false
 card.Parent = screen
+UiScale.Attach(card)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 14)
 corner.Parent = card
@@ -57,7 +59,7 @@ list.Parent = card
 local function label(order: number, size: number, color: Color3): TextLabel
 	local l = Instance.new("TextLabel")
 	l.LayoutOrder = order
-	l.Size = UDim2.new(1, 0, 0, 0)
+	l.Size = UDim2.fromScale(1, 0)
 	l.AutomaticSize = Enum.AutomaticSize.Y
 	l.BackgroundTransparency = 1
 	l.Font = FONT
@@ -75,6 +77,7 @@ local body = label(2, 18, Color3.new(1, 1, 1))
 local hint = label(3, 15, Color3.fromRGB(170, 180, 190))
 local timer = label(4, 18, Color3.fromRGB(150, 220, 255))
 
+local refreshHint: () -> ()
 local endsAt = 0
 local running = false
 local highlight: Highlight? = nil
@@ -125,19 +128,38 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
+local washing = false
+
+-- 조작 안내는 지금 쓰는 입력 장치에 맞춘다 (기기를 바꾸면 다시 쓴다)
+refreshHint = function()
+	if not washing then
+		return
+	end
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Touch then
+		hint.Text =
+			"화면 가운데로 진흙을 겨누고 오른쪽 아래 💦 분사 버튼을 누르고 있으세요"
+	elseif preferred == Enum.PreferredInput.Gamepad then
+		hint.Text = "진흙을 화면 가운데로 겨누고 R2 를 누르고 있으세요"
+	else
+		hint.Text = "마우스 왼쪽 버튼을 누른 채로 진흙을 겨누면 물이 나가요"
+	end
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshHint)
+
 Remotes.Get("TutorialState").OnClientEvent:Connect(function(state: { [string]: any })
 	if state.Step == "Wash" then
 		running = true
+		washing = true
 		endsAt = state.EndsAt
 		card.Visible = true
 		title.Text = "🎯 첫 임무: 진흙투성이 세단 세차"
 		body.Text = string.format("워터건으로 진흙 덩어리 %d개를 모두 터뜨리세요!", state.Total or 0)
-		hint.Text = if UserInputService.TouchEnabled
-			then "화면을 누른 채로 진흙을 겨누면 물이 나가요"
-			else "마우스 왼쪽 버튼을 누른 채로 진흙을 겨누면 물이 나가요"
+		refreshHint()
 		highlightCar(state.CarName)
 	elseif state.Step == "Done" then
 		running = false
+		washing = false
 		clearHighlight()
 		card.Visible = true
 		title.Text = "🎉 첫 수익 달성!"

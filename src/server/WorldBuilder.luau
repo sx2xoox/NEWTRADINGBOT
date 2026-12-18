@@ -139,9 +139,10 @@ end
 local function addBillboard(adornee: BasePart, text: string, offsetY: number)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
-	gui.Size = UDim2.fromOffset(260, 60)
+	-- 크기를 studs 로 잡아 멀리 있는 간판은 작아지게 한다 (픽셀 크기면 멀리서도 화면을 덮는다)
+	gui.Size = UDim2.fromScale(13, 3)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, offsetY, 0)
-	gui.MaxDistance = 140
+	gui.MaxDistance = 90
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0
 	local label = Instance.new("TextLabel")
@@ -187,17 +188,17 @@ local function buildGround(root: Folder)
 	fence.Parent = root
 	local h = 8
 	local halfX, halfZ = size.X / 2, size.Y / 2
-	local sides = {
-		{ CFrame.new(0, FLOOR + h / 2, -halfZ), Vector3.new(size.X, h, 1) },
-		{ CFrame.new(0, FLOOR + h / 2, halfZ), Vector3.new(size.X, h, 1) },
-		{ CFrame.new(-halfX, FLOOR + h / 2, 0), Vector3.new(1, h, size.Y) },
-		{ CFrame.new(halfX, FLOOR + h / 2, 0), Vector3.new(1, h, size.Y) },
+	local sides: { { cf: CFrame, size: Vector3 } } = {
+		{ cf = CFrame.new(0, FLOOR + h / 2, -halfZ), size = Vector3.new(size.X, h, 1) },
+		{ cf = CFrame.new(0, FLOOR + h / 2, halfZ), size = Vector3.new(size.X, h, 1) },
+		{ cf = CFrame.new(-halfX, FLOOR + h / 2, 0), size = Vector3.new(1, h, size.Y) },
+		{ cf = CFrame.new(halfX, FLOOR + h / 2, 0), size = Vector3.new(1, h, size.Y) },
 	}
 	for i, side in sides do
 		makePart({
 			Name = "FenceSide" .. i,
-			Size = side[2],
-			CFrame = side[1],
+			Size = side.size,
+			CFrame = side.cf,
 			Color = COLORS.Metal,
 			Material = Enum.Material.DiamondPlate,
 			Parent = fence,

@@ -220,7 +220,7 @@ end
 ----------------------------------------------------------------------
 -- 공개 API
 ----------------------------------------------------------------------
-function CarService.Init(world: { BayCarAnchor: BasePart, Root: Instance })
+function CarService.Init(world: { BayCarAnchor: BasePart, Root: Folder })
 	bayAnchor = world.BayCarAnchor
 	carsFolder = Instance.new("Folder")
 	carsFolder.Name = "Cars"

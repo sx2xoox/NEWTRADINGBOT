@@ -84,7 +84,7 @@ local function spawnDirt(car: CarService.ActiveCar, count: number): number
 	local attempts = 0
 	while #placed < count and attempts < count * 25 do
 		attempts += 1
-		-- 차를 둘러싼 반구에서 차 중심을 향해 쏴서 표면 점을 찾는다 (옆면 · 보닛 · 지붕 위주)
+		-- 차를 둘러싼 반구에서 차 중심을 향해 쏴서 표면 점을 찾는다 (옆면 · 보닛 · 트렁크 위주)
 		local yaw = rng:NextNumber(0, math.pi * 2)
 		local pitch = math.rad(rng:NextNumber(-5, 65))
 		local dir = Vector3.new(math.cos(pitch) * math.sin(yaw), math.sin(pitch), math.cos(pitch) * math.cos(yaw))
@@ -92,7 +92,12 @@ local function spawnDirt(car: CarService.ActiveCar, count: number): number
 			+ Vector3.new(rng:NextNumber(-0.3, 0.3) * boxSize.X, 0, rng:NextNumber(-0.4, 0.4) * boxSize.Z)
 		local origin = target + dir * boxSize.Magnitude
 		local result = workspace:Raycast(origin, target - origin, params)
-		if result and result.Instance.Name ~= "Wheel" and result.Position.Y > floorY + 1.2 then
+		local reachable = result ~= nil
+			and result.Instance.Name ~= "Wheel"
+			and result.Position.Y > floorY + 1.2
+			-- 눈높이보다 높은 윗면(지붕)은 땅에서 겨눌 수 없으니 뺀다
+			and not (result.Normal.Y > 0.5 and result.Position.Y > floorY + W.DirtMaxTopHeight)
+		if result and reachable then
 			local ok = true
 			for _, p in placed do
 				if (p - result.Position).Magnitude < W.DirtMinSpacing then
@@ -190,10 +195,16 @@ local function pop(player: Player, session: Session, dirt: BasePart)
 	end
 end
 
-local function onHit(player: Player, dirt: any)
-	if typeof(dirt) ~= "Instance" or not dirt:IsA("BasePart") or not dirt.Parent then
+local function onHit(player: Player, rawDirt: unknown)
+	-- 클라이언트가 보낸 값은 무엇이든 올 수 있으니 타입부터 확인한다
+	if typeof(rawDirt) ~= "Instance" then
 		return
 	end
+	local instance = rawDirt :: Instance
+	if not instance:IsA("BasePart") or not instance.Parent then
+		return
+	end
+	local dirt = instance :: BasePart
 	if not CollectionService:HasTag(dirt, DIRT_TAG) or dirt:GetAttribute("OwnerUserId") ~= player.UserId then
 		return
 	end

@@ -283,6 +283,9 @@ Config.Wash = {
 	WaterGunRange = 22, -- studs (서버는 +6 여유를 두고 검사)
 	DirtSize = { Min = 1.5, Max = 2.6 }, -- 덩어리 지름 (studs)
 	DirtMinSpacing = 2.2, -- 덩어리끼리 최소 간격
+	-- 위를 보는 면(지붕 등)은 차 밑면에서 이 높이(studs)까지만 붙인다.
+	-- 더 높으면 땅에 선 플레이어 눈높이보다 위라 물줄기가 닿지 않는다.
+	DirtMaxTopHeight = 4.5,
 
 	-- 연속으로 터뜨리면 콤보: ComboWindow 초 안에 다음 덩어리를 터뜨리면 단계 +1
 	ComboWindow = 1.6,

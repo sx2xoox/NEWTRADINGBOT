@@ -1,9 +1,12 @@
 --!strict
 -- 워터건 조작 (클라이언트)
---   · 워터건을 든 상태에서 누르고 있으면(마우스 왼쪽 / 화면 터치) 물줄기가 나간다.
---   · 조준: 화면에서 누른 지점 → 그 방향으로 총구에서 물줄기 (사거리 제한).
+--   · 워터건을 든 상태에서 누르고 있으면 물줄기가 나간다 (Input Action System).
+--       마우스: 왼쪽 버튼 / 게임패드: R2 / 터치: 화면 오른쪽 아래 "분사" 버튼
+--     (터치에서는 Tool.Activated 가 누르고 있는 동안 계속 오지 않아서 쓰지 않는다)
+--   · 조준: 마우스는 커서 지점, 터치·게임패드는 화면 가운데 → 그 방향으로 총구에서 물줄기 (사거리 제한).
+--     터치·게임패드는 화면 가운데 기준 원뿔(TOUCH_AIM_CONE) 안의 가장 가까운 내 오염 덩어리를 자동 조준한다.
 --   · 물줄기 끝에 내 오염 덩어리가 있으면 서버에 명중을 보낸다.
---     끝점 근처(AIM_ASSIST studs)에 덩어리가 있어도 맞힌 것으로 쳐서 모바일에서도 시원하게 터진다.
+--     끝점 근처(AIM_ASSIST studs)에 덩어리가 있어도 맞힌 것으로 쳐서 시원하게 터진다.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -22,6 +25,7 @@ local hitRemote = Remotes.Get("WashHit")
 local TOOL_NAME = "WaterGun"
 local RANGE = Config.Wash.WaterGunRange
 local AIM_ASSIST = 1.6
+local TOUCH_AIM_CONE = math.rad(14) -- 터치·게임패드 자동 조준 원뿔 반각
 local WATER_COLOR = Color3.fromRGB(120, 200, 255)
 
 ----------------------------------------------------------------------
@@ -77,13 +81,16 @@ local equippedTool: Tool? = nil
 local nozzle: Attachment? = nil
 local spraySound: Sound? = nil
 local spraying = false
-local touchPosition: Vector2? = nil
 local lastSent: { [Instance]: number } = {}
 local splashBudget = 0
 
 local function setSpraying(on: boolean)
+	on = on and nozzle ~= nil
+	if spraying == on then
+		return
+	end
 	spraying = on
-	beam.Enabled = on and nozzle ~= nil
+	beam.Enabled = on
 	if spraySound then
 		if on then
 			spraySound:Play()
@@ -93,25 +100,96 @@ local function setSpraying(on: boolean)
 	end
 end
 
+----------------------------------------------------------------------
+-- 입력 (Input Action System): 워터건을 들고 있을 때만 컨텍스트를 켠다
+----------------------------------------------------------------------
+local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
+
+local touchGui = Instance.new("ScreenGui")
+touchGui.Name = "WaterGunUI"
+touchGui.ResetOnSpawn = false
+touchGui.DisplayOrder = 5
+touchGui.Enabled = false
+touchGui.Parent = playerGui
+
+-- 터치 분사 버튼 (점프 버튼 왼쪽 위)
+local sprayButton = Instance.new("TextButton")
+sprayButton.Name = "SprayButton"
+sprayButton.AnchorPoint = Vector2.new(1, 1)
+sprayButton.Position = UDim2.new(1, -150, 1, -40)
+sprayButton.Size = UDim2.fromOffset(96, 96)
+sprayButton.BackgroundColor3 = Color3.fromRGB(40, 140, 230)
+sprayButton.BackgroundTransparency = 0.15
+sprayButton.AutoButtonColor = true
+sprayButton.Font = Enum.Font.FredokaOne
+sprayButton.Text = "💦\n분사"
+sprayButton.TextSize = 22
+sprayButton.TextColor3 = Color3.new(1, 1, 1)
+sprayButton.Parent = touchGui
+local sprayCorner = Instance.new("UICorner")
+sprayCorner.CornerRadius = UDim.new(0.5, 0)
+sprayCorner.Parent = sprayButton
+local sprayStroke = Instance.new("UIStroke")
+sprayStroke.Thickness = 3
+sprayStroke.Color = Color3.fromRGB(200, 235, 255)
+sprayStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+sprayStroke.Parent = sprayButton
+
+local inputContext = Instance.new("InputContext")
+inputContext.Name = "WaterGunContext"
+inputContext.Enabled = false
+
+local sprayAction = Instance.new("InputAction")
+sprayAction.Name = "Spray"
+sprayAction.Type = Enum.InputActionType.Bool
+sprayAction.Parent = inputContext
+
+local function addBinding(name: string, configure: (InputBinding) -> ())
+	local binding = Instance.new("InputBinding")
+	binding.Name = name
+	configure(binding)
+	binding.Parent = sprayAction
+end
+addBinding("MouseBinding", function(b)
+	b.KeyCode = Enum.KeyCode.MouseLeftButton
+end)
+addBinding("GamepadBinding", function(b)
+	b.KeyCode = Enum.KeyCode.ButtonR2
+end)
+addBinding("TouchBinding", function(b)
+	b.UIButton = sprayButton
+end)
+inputContext.Parent = script
+
+sprayAction.StateChanged:Connect(function(state)
+	setSpraying(state == true and equippedTool ~= nil)
+end)
+
+local function refreshTouchUi()
+	touchGui.Enabled = equippedTool ~= nil and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshTouchUi)
+
 local function bindTool(tool: Tool)
 	equippedTool = tool
 	local handle = tool:FindFirstChild("Handle")
 	nozzle = handle and handle:FindFirstChild("Nozzle") :: Attachment?
 	spraySound = handle and handle:FindFirstChild("SpraySound") :: Sound?
 	beam.Attachment0 = nozzle
+	inputContext.Enabled = true
+	refreshTouchUi()
 
-	tool.Activated:Connect(function()
-		setSpraying(true)
-	end)
-	tool.Deactivated:Connect(function()
-		setSpraying(false)
-	end)
-	tool.Unequipped:Connect(function()
+	local unequipConn: RBXScriptConnection
+	unequipConn = tool.Unequipped:Connect(function()
+		unequipConn:Disconnect()
 		setSpraying(false)
 		if equippedTool == tool then
 			equippedTool = nil
 			nozzle = nil
+			spraySound = nil
 			beam.Attachment0 = nil
+			inputContext.Enabled = false
+			refreshTouchUi()
 		end
 	end)
 end
@@ -133,27 +211,20 @@ if player.Character then
 end
 player.CharacterAdded:Connect(watchCharacter)
 
--- 터치 위치 추적 (모바일 조준)
-UserInputService.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.Touch then
-		touchPosition = Vector2.new(input.Position.X, input.Position.Y)
-	end
-end)
-UserInputService.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.Touch then
-		touchPosition = Vector2.new(input.Position.X, input.Position.Y)
-	end
-end)
-
 ----------------------------------------------------------------------
 -- 매 프레임: 조준 · 연출 · 명중 전송
 ----------------------------------------------------------------------
+local function usesPointer(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+end
+
 local function aimRay(): Ray
-	if UserInputService.TouchEnabled and touchPosition then
-		return camera:ScreenPointToRay(touchPosition.X, touchPosition.Y)
+	if usesPointer() then
+		local mouse = UserInputService:GetMouseLocation()
+		return camera:ViewportPointToRay(mouse.X, mouse.Y)
 	end
-	local mouse = UserInputService:GetMouseLocation()
-	return camera:ViewportPointToRay(mouse.X, mouse.Y)
+	local size = camera.ViewportSize
+	return camera:ViewportPointToRay(size.X / 2, size.Y / 2)
 end
 
 local function nearestOwnDirt(position: Vector3): BasePart?
@@ -172,19 +243,61 @@ end
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 
+-- 총구에서 이 덩어리가 보이는지 (차체 뒤에 숨은 덩어리는 고르지 않는다)
+local function canSee(from: Vector3, dirt: BasePart): boolean
+	local hit = workspace:Raycast(from, dirt.Position - from, params)
+	return hit == nil
+		or hit.Instance == dirt
+		or (hit.Position - dirt.Position).Magnitude <= dirt.Size.X / 2 + AIM_ASSIST
+end
+
+-- 터치·게임패드: 화면 가운데 원뿔 안, 사거리 안, 총구에서 보이는 내 덩어리 중 가장 가운데에 가까운 것
+type AimCandidate = { dirt: BasePart, angle: number }
+
+local function autoAimDirt(ray: Ray, from: Vector3): BasePart?
+	local candidates: { AimCandidate } = {}
+	for _, dirt in CollectionService:GetTagged("Dirt") do
+		if dirt:IsA("BasePart") and dirt:GetAttribute("OwnerUserId") == player.UserId then
+			if (dirt.Position - from).Magnitude <= RANGE then
+				local toDirt = dirt.Position - ray.Origin
+				local angle = math.acos(math.clamp(toDirt.Unit:Dot(ray.Direction.Unit), -1, 1))
+				if angle < TOUCH_AIM_CONE then
+					table.insert(candidates, { dirt = dirt, angle = angle })
+				end
+			end
+		end
+	end
+	table.sort(candidates, function(a: AimCandidate, b: AimCandidate)
+		return a.angle < b.angle
+	end)
+	for _, c in candidates do
+		if canSee(from, c.dirt) then
+			return c.dirt
+		end
+	end
+	return nil
+end
+
 RunService.RenderStepped:Connect(function(dt)
-	if not spraying or not equippedTool or not nozzle then
+	local muzzle = nozzle
+	if not spraying or not equippedTool or not muzzle then
 		beam.Enabled = false
 		return
 	end
 	beam.Enabled = true
 	params.FilterDescendantsInstances = { player.Character :: Instance, fxFolder }
 
-	-- 화면에서 누른 곳을 찾고, 총구에서 그곳을 향해 사거리만큼 쏜다
+	-- 겨눈 곳을 찾고, 총구에서 그곳을 향해 사거리만큼 쏜다
 	local ray = aimRay()
-	local viewHit = workspace:Raycast(ray.Origin, ray.Direction * 400, params)
-	local target = if viewHit then viewHit.Position else ray.Origin + ray.Direction * 400
-	local from = nozzle.WorldPosition
+	local from = muzzle.WorldPosition
+	local target: Vector3
+	local assisted = if usesPointer() then nil else autoAimDirt(ray, from)
+	if assisted then
+		target = assisted.Position
+	else
+		local viewHit = workspace:Raycast(ray.Origin, ray.Direction * 400, params)
+		target = if viewHit then viewHit.Position else ray.Origin + ray.Direction * 400
+	end
 	local dir = target - from
 	if dir.Magnitude > RANGE then
 		dir = dir.Unit * RANGE
