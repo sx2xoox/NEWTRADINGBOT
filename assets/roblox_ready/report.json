@@ -1,0 +1,150 @@
+{
+  "stud_meters": 0.28,
+  "max_tris": 8000,
+  "forward": "-Z",
+  "up": "+Y",
+  "assets": {
+    "sedan_body": {
+      "source": "assets/models/sedan_body.glb",
+      "tris_source": 8077,
+      "merged_verts": 2266,
+      "tris_before_decimate": 8077,
+      "texture": "assets/roblox_ready/textures/sedan_body_albedo.jpg",
+      "paint_split": {
+        "beltline_ratio": 0.65,
+        "faces": {
+          "glass": 643,
+          "bumper": 591,
+          "dark": 29,
+          "interior": 3356,
+          "body": 2980
+        },
+        "trim_texture": "assets/roblox_ready/textures/sedan_body_trim_albedo.png"
+      },
+      "objects": {
+        "Body": {
+          "tris": 2884
+        },
+        "Trim_Glass": {
+          "tris": 4715
+        }
+      },
+      "size_studs_xyz": [
+        8.04,
+        4.7,
+        16.0
+      ],
+      "size_meters_xyz": [
+        2.252,
+        1.315,
+        4.48
+      ],
+      "origin": "bottom",
+      "tris_total": 7599,
+      "fbx": "assets/roblox_ready/sedan_body.fbx"
+    },
+    "wheel_basic": {
+      "source": "assets/models/wheel_basic.glb",
+      "tris_source": 2748,
+      "merged_verts": 643,
+      "removed_side_parts": 7,
+      "tris_before_decimate": 2433,
+      "texture": "assets/roblox_ready/textures/wheel_basic_albedo.jpg",
+      "objects": {
+        "wheel_basic": {
+          "tris": 2433
+        }
+      },
+      "size_studs_xyz": [
+        0.88,
+        2.56,
+        2.6
+      ],
+      "size_meters_xyz": [
+        0.246,
+        0.717,
+        0.728
+      ],
+      "origin": "center",
+      "tris_total": 2433,
+      "fbx": "assets/roblox_ready/wheel_basic.fbx"
+    },
+    "water_gun": {
+      "source": "assets/models/water_gun.glb",
+      "tris_source": 3942,
+      "merged_verts": 1064,
+      "aligned_deg": -127.6,
+      "flipped_180": false,
+      "tris_before_decimate": 3942,
+      "texture": "assets/roblox_ready/textures/water_gun_albedo.jpg",
+      "objects": {
+        "water_gun": {
+          "tris": 3942
+        }
+      },
+      "size_studs_xyz": [
+        0.51,
+        1.39,
+        2.5
+      ],
+      "size_meters_xyz": [
+        0.142,
+        0.39,
+        0.7
+      ],
+      "origin": "bottom",
+      "tris_total": 3942,
+      "fbx": "assets/roblox_ready/water_gun.fbx"
+    },
+    "crusher": {
+      "source": "assets/models/crusher.glb",
+      "tris_source": 7217,
+      "merged_verts": 1492,
+      "tris_before_decimate": 7217,
+      "texture": "assets/roblox_ready/textures/crusher_albedo.jpg",
+      "objects": {
+        "crusher": {
+          "tris": 7217
+        }
+      },
+      "size_studs_xyz": [
+        18.89,
+        20.0,
+        16.27
+      ],
+      "size_meters_xyz": [
+        5.288,
+        5.6,
+        4.555
+      ],
+      "origin": "bottom",
+      "tris_total": 7217,
+      "fbx": "assets/roblox_ready/crusher.fbx"
+    },
+    "dyno_roller": {
+      "source": "assets/models/dyno_roller.glb",
+      "tris_source": 7989,
+      "merged_verts": 1676,
+      "tris_before_decimate": 7989,
+      "texture": "assets/roblox_ready/textures/dyno_roller_albedo.jpg",
+      "objects": {
+        "dyno_roller": {
+          "tris": 7989
+        }
+      },
+      "size_studs_xyz": [
+        22.0,
+        9.38,
+        16.35
+      ],
+      "size_meters_xyz": [
+        6.16,
+        2.627,
+        4.577
+      ],
+      "origin": "bottom",
+      "tris_total": 7989,
+      "fbx": "assets/roblox_ready/dyno_roller.fbx"
+    }
+  }
+}

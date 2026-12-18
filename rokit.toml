@@ -1,0 +1,5 @@
+# Rokit(https://github.com/rojo-rbx/rokit) 으로 도구 버전을 고정한다: `rokit install`
+[tools]
+rojo = "rojo-rbx/rojo@7.8.0"
+stylua = "JohnnyMorganz/StyLua@2.7.0"
+selene = "Kampfkarren/selene@0.33.0"

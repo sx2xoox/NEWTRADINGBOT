@@ -1,16 +1,13 @@
-.env
-.env.*
-!.env.example
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-.ruff_cache/
-*.egg-info/
-dist/
-build/
-var/
-*.db
-*.sqlite
-.kis_token*
+# Rojo 빌드 결과물
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+sourcemap.json
+
+# OS / 에디터
 .DS_Store
+Thumbs.db
+.vscode/
+build/
+globalTypes.d.luau
