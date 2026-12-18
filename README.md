@@ -28,7 +28,9 @@ src/server/   → ServerScriptService.Server
   AuctionBoard.luau         NPC 경매 보드 (Day 1은 표시만)
 src/client/   → StarterPlayer.StarterPlayerScripts.Client
   HUD.client.luau           상단 HUD: 현금, 부품, 레벨/XP 바, +$ 연출, 토스트
-assets/models/              Tripo로 생성한 .glb 에셋
+assets/models/              Tripo 원본 .glb
+assets/roblox_ready/        Blender 후처리한 Roblox용 .fbx (Studio에는 이것을 가져온다)
+tools/blender/              후처리 스크립트
 ```
 
 ## Studio에서 실행하기
@@ -69,33 +71,64 @@ rojo build -o JunkyardEmpire.rbxlx
 
 꺼져 있어도 게임은 동작합니다. 시작 현금 $1,000으로 플레이되고, HUD에 "저장 꺼짐" 안내만 뜹니다.
 
-## 3D 에셋 (Tripo)
+## 3D 에셋
 
-| 파일 | 내용 | 삼각형 | 텍스처 |
-|---|---|---|---|
-| `assets/models/sedan_body.glb` | 세단 차체 (바퀴, 실내 없음) | 8,077 | 1024² |
-| `assets/models/wheel_basic.glb` | 기본 휠 | 2,748 | 1024² |
-| `assets/models/water_gun.glb` | 고압 워터건 | 3,942 | 1024² |
-| `assets/models/crusher.glb` | 유압 압축기 | 7,217 | 1024² |
-| `assets/models/dyno_roller.glb` | 다이노 롤러 플랫폼 | 7,989 | 1024² |
+에셋은 두 단계로 관리합니다. Tripo로 생성한 원본을 `assets/models/`에 두고, Blender로 후처리한 Roblox용 FBX를 `assets/roblox_ready/`에 둡니다. **Studio에는 `roblox_ready`의 FBX만 가져오세요.**
 
-미리보기: `assets/models/_preview.png`
+### Roblox용 결과물 (`assets/roblox_ready/`)
 
-- 모두 Roblox 메시 한도(2만 삼각형)와 텍스처 한도(1024×1024) 안에 들어옵니다.
-- Studio 3D 가져오기 호환성을 위해 meshopt 압축과 양자화를 풀어서 저장했습니다.
-- 모델은 가장 긴 변이 1 단위로 정규화돼 있습니다. 배치할 때 `WorldBuilder`가 목표 크기(studs)로 자동 확대합니다.
+| 파일 | 오브젝트 (MeshPart) | 삼각형 | 크기 X×Y×Z (studs) | 원점 |
+|---|---|---|---|---|
+| `sedan_body.fbx` | `Body` 2,884 / `Trim_Glass` 4,715 | 7,599 | 8.0 × 4.7 × 16.0 | 밑면 중앙 |
+| `wheel_basic.fbx` | `wheel_basic` | 2,433 | 0.9 × 2.6 × 2.6 | 정중앙 |
+| `water_gun.fbx` | `water_gun` | 3,942 | 0.5 × 1.4 × 2.5 | 밑면 중앙 |
+| `crusher.fbx` | `crusher` | 7,217 | 18.9 × 20.0 × 16.3 | 밑면 중앙 |
+| `dyno_roller.fbx` | `dyno_roller` | 7,989 | 22.0 × 9.4 × 16.4 | 밑면 중앙 |
+
+- 미리보기: `assets/roblox_ready/_preview.png`. 열마다 정면(-Z), 오른쪽(+X), 3/4 시점이고, 분홍 화살표가 Roblox 정면(-Z)입니다. 세단 `Body`는 도색 예시로 빨강을 칠해 렌더링했습니다.
+- 텍스처는 FBX 안에 들어 있습니다. 수동으로 지정할 때 쓸 사본은 `textures/`에 있습니다.
+- 처리 결과의 세부 수치는 `report.json`에 있습니다.
+
+### 후처리 규칙 (`tools/blender/roblox_postprocess.py`)
+
+1. **폴리곤**: 오브젝트 합계가 8,000 삼각형을 넘으면 Decimate(Collapse)로 7,600까지 줄입니다. glTF 가져오기에서 UV 경계마다 갈라진 정점은 먼저 합칩니다.
+2. **원점과 정면**: 원점은 바운딩 박스 밑면 중앙에 둡니다(휠은 정중앙). 정면은 Roblox -Z, 위는 +Y로 맞춥니다.
+   - 세단은 그릴이 -Z를 보도록 180° 돌렸습니다.
+   - 워터건은 대각선으로 생성돼 있어서, 긴 축을 찾아 총구가 -Z를 보도록 정렬했습니다.
+   - 휠은 축이 X 방향입니다.
+3. **크기**: 가장 긴 변을 목표 길이(studs)에 맞추고, 1 stud = 0.28 m로 환산해 미터 단위로 저장합니다.
+4. **차체 분리**: 세단을 두 오브젝트로 나눕니다.
+   - `Body`: 도색될 차체입니다. 텍스처 없이 흰색 단색이라 Roblox에서 `Body.Color`로 바로 칠해집니다.
+   - `Trim_Glass`: 유리창, 그릴, 범퍼, 라이트, 실내입니다. 흑백으로 바꾼 텍스처를 써서 차체 색과 상관없이 짙은 회색 유리로 보입니다.
+   - Tripo 텍스처는 유리까지 차체와 같은 초록색이라, 색이 아니라 형태로 나눴습니다. 차 폭이 좁아지는 벨트라인 위의 옆면·앞뒤 유리, 앞뒤 끝 아래쪽 범퍼, 텍스처가 아주 어두운 면, 실내 조각이 Trim입니다. 그래서 창틀 기둥(필러) 일부도 Trim 쪽에 들어갑니다.
+5. **휠 정리**: 휠 옆면과 바깥으로 튀어나온 브래킷 조각 7개를 지웠습니다.
+6. **재질**: Roblox가 FBX에서 읽는 색상 텍스처 1장과 Principled 재질만 남겼습니다. 금속성, 거칠기, 노멀 맵은 뺐습니다.
+
+다시 돌릴 때는 Blender 4.2 이상이 필요합니다. 특정 에셋만 처리하려면 `--` 뒤에 이름을 붙입니다.
+
+```bash
+blender --background --python tools/blender/roblox_postprocess.py
+```
+
+```bash
+blender --background --python tools/blender/roblox_postprocess.py -- sedan_body wheel_basic
+```
 
 ### Studio로 가져오기
 
-1. **파일 > 가져오기 > 3D**(또는 Avatar 탭 > Import 3D)에서 `.glb`를 선택합니다.
-2. 가져온 모델의 이름을 파일명과 똑같이 바꿉니다. 예: `crusher`, `dyno_roller`, `water_gun`
-3. 그 모델을 `ServerStorage > Assets` 폴더에 넣습니다.
+1. **파일 > 가져오기 > 3D**에서 `assets/roblox_ready/<이름>.fbx`를 선택합니다.
+2. 가져오기 창에서 크기를 확인합니다. 세단이 약 8 × 4.7 × 16 studs여야 합니다. 크기가 크게 다르면 가져오기 설정의 단위(Scale Unit)를 **Meter**로 바꿉니다.
+3. 가져온 모델의 이름을 파일명과 같게 맞춥니다(`crusher`, `dyno_roller`, `water_gun` 등). 그 모델을 `ServerStorage > Assets`에 넣습니다.
 
-다음 플레이부터 `WorldBuilder`가 기본 파트 대신 그 모델을 배치합니다. 차체와 휠은 Day 2 이후 차량 스폰에서 사용합니다.
+다음 플레이부터 `WorldBuilder`가 기본 파트 대신 그 모델을 배치합니다. 크기가 조금 달라도 자동으로 목표 크기에 맞춥니다. 차체와 휠은 Day 2 이후 차량 스폰에서 쓰고, 도색할 때는 `sedan_body` 모델 안의 `Body` MeshPart `Color`만 바꿉니다.
+
+### 원본 (`assets/models/`)
+
+Tripo에서 받은 GLB에서 meshopt 압축과 양자화만 푼 원본입니다. 미리보기: `assets/models/_preview.png`
 
 ## 진행 상황
 
-- [x] **Day 1**: Config, DataService, HUD, 맵 배치, 1차 에셋 5종
+- [x] **Day 1**: Config, DataService, HUD, 맵 배치, 1차 에셋 5종 (Blender 후처리 포함)
 - [ ] **Day 2**: 세차 손맛 (튜토리얼 세단 스폰, 오염 Part, 워터건 툴, +$ 연출, 60초 첫 정산)
 - [ ] Day 3: 즉시 구매와 경매 입찰, 부품 교체
 - [ ] Day 4: 도색, 다이노 테스트

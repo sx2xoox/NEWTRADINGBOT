@@ -7,7 +7,7 @@
 --   · 다이노 테스트 자리, 유압 압축기 자리
 --
 -- ServerStorage.Assets 에 같은 이름의 모델(예: "crusher", "dyno_roller", "water_gun")이 있으면
--- 기본 파트 대신 그 모델을 배치한다. Tripo 에서 뽑은 .glb 를 Studio 로 가져온 뒤
+-- 기본 파트 대신 그 모델을 배치한다. assets/roblox_ready/*.fbx 를 Studio 로 가져온 뒤
 -- 이름만 맞춰 Assets 폴더에 넣으면 자동으로 교체된다.
 --
 -- Workspace 에 이미 "Junkyard" 가 있으면 (Studio 에서 손으로 다듬은 경우) 새로 만들지 않는다.
@@ -160,7 +160,6 @@ local function addBillboard(adornee: BasePart, text: string, offsetY: number)
 end
 
 -- ServerStorage.Assets 에 모델이 있으면 복제해서 pivot 을 바닥 기준점에 맞춘다.
--- Tripo 내보내기는 pivot 이 "밑면 중앙" 이라 바닥 위 점에 그대로 놓으면 된다.
 -- 가져온 모델 크기가 제각각이라 가장 긴 변이 targetSize(studs)가 되도록 맞춘다.
 local function tryPlaceAsset(assetName: string, floorCFrame: CFrame, parent: Instance, targetSize: number?): Instance?
 	local assets = ServerStorage:FindFirstChild("Assets")
