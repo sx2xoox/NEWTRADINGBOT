@@ -2,6 +2,8 @@
 
 로블록스 MVP. 폐차를 사서 세차, 부품 교체, 도색, 다이노 테스트를 거쳐 되팔거나 전시장에 세워 두는 복원 경영 게임입니다.
 
+작업 규칙(간판 거리 제한, 1줄 배너 UI, 소품 디테일, 조명 톤, 검증 절차)은 [CLAUDE.md](CLAUDE.md)에 있습니다.
+
 ## 한 판 루프 (3~5분)
 
 1. **인수**: 즉시 구매하거나 NPC 경매에서 낙찰받습니다.
@@ -21,7 +23,7 @@ src/shared/   → ReplicatedStorage.Shared
   Config.luau               차종, 가격, 부품, 도색, 가치 산정, 레벨, 경매, 맵 배치 테이블
   Format.luau               $1,234 형식 숫자 표시
   Remotes.luau              RemoteEvent 단일 진입점
-  UiScale.luau              작은 화면(가로 휴대폰)에서 HUD·안내 카드를 줄이는 헬퍼
+  UiScale.luau              작은 화면(가로 휴대폰)에서 HUD·배너·버튼을 줄이는 헬퍼
 src/server/   → ServerScriptService.Server
   Main.server.luau          서버 진입점 (서비스 초기화 순서, DataService.Start 는 마지막)
   DataService.luau          현금, 부품, 레벨/XP, 전시 슬롯 저장 (DataStore)
@@ -33,10 +35,12 @@ src/server/   → ServerScriptService.Server
   WaterGunTool.luau         워터건 Tool 지급 (StarterGear 포함), 거치대 ProximityPrompt
   TutorialService.luau      첫 접속 60초 튜토리얼 (세단 + 워터건 + 첫 정산)
 src/client/   → StarterPlayer.StarterPlayerScripts.Client
-  HUD.client.luau           상단 HUD: 현금, 부품, 레벨/XP 바, +$ 연출, 토스트
+  HUD.client.luau           상단 HUD: 현금, 부품, 레벨/XP 바, +$ 연출 (알림은 배너로)
   WaterGun.client.luau      분사 입력 (Input Action System), 조준·자동 조준, 물줄기, 명중 전송
-  WashFX.client.luau        터질 때 파티클·+$ 글자·팝 소리·화면 흔들림, 진행 바, 정산 패널
-  Tutorial.client.luau      목표 카드, 남은 시간, 내 차 Highlight
+  WashFX.client.luau        터질 때 파티클·+$ 글자·팝 소리·화면 흔들림, 배너 진행 표시, 완료 반짝이·완료음
+  Tutorial.client.luau      배너에 첫 임무·조작법·남은 시간, 내 차 Highlight
+  ObjectiveBanner.luau      HUD 아래 얇은 1줄 배너: 임무·진행 막대·타이머·알림 큐
+  UiStyle.luau              공용 카툰 스타일: 둥근 모서리, 그라데이션, 그림자, 고정 여백
 assets/models/              Tripo 원본 .glb
 assets/roblox_ready/        Blender 후처리한 Roblox용 .fbx (Studio에는 이것을 가져온다)
 tools/blender/              후처리 스크립트

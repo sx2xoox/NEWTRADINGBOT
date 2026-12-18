@@ -2,8 +2,8 @@
 -- 세차 손맛 연출 (클라이언트)
 --   · 덩어리가 터질 때: 진흙 파편 + 물방울 폭발, "+$12" 떠오르는 글자, 콤보 표시, 팝 소리(콤보마다 음이 올라감),
 --     내 덩어리면 화면이 살짝 흔들림
---   · 상단 세차 진행 바 (7 / 12)
---   · 전부 끝나면 정산 패널
+--   · 진행은 위쪽 1줄 배너에 "💦 진흙 터뜨리기 7 / 12" (ObjectiveBanner)
+--   · 전부 끝나면: 차 위로 반짝이 폭발 + 큰 "+$" 글자 + 완료음 + 배너에 한 줄 정산
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,13 +15,14 @@ local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local UiScale = require(Shared:WaitForChild("UiScale"))
+local ObjectiveBanner = require(script.Parent:WaitForChild("ObjectiveBanner"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
 
-local FONT = Enum.Font.FredokaOne
-local CASH_GREEN = Color3.fromRGB(90, 230, 110)
-local COMBO_ORANGE = Color3.fromRGB(255, 170, 40)
+local FONT = UiStyle.Font
+local CASH_GREEN = UiStyle.Colors.Cash
+local COMBO_ORANGE = UiStyle.Colors.Combo
 
 ----------------------------------------------------------------------
 -- 월드 연출
@@ -57,7 +58,7 @@ local function floatingText(anchor: BasePart, text: string, color: Color3, big: 
 	gui.StudsOffset = Vector3.new(0, 1, 0)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
-	gui.MaxDistance = 120
+	gui.MaxDistance = 60 -- 숫자 팝업은 근처에서만
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
@@ -153,125 +154,75 @@ Remotes.Get("DirtPopped").OnClientEvent
 	end)
 
 ----------------------------------------------------------------------
--- 세차 진행 바 (HUD 아래)
+-- 세차 진행 (위쪽 1줄 배너)
 ----------------------------------------------------------------------
-local screen = Instance.new("ScreenGui")
-screen.Name = "WashUI"
-screen.ResetOnSpawn = false
-screen.DisplayOrder = 6
-screen.Parent = playerGui
-
-local progress = Instance.new("Frame")
-progress.Name = "WashProgress"
-progress.AnchorPoint = Vector2.new(0.5, 0)
-progress.Position = UDim2.new(0.5, 0, 0, 106) -- HUD 바(8~52)와 토스트(64~100) 아래
-progress.Size = UDim2.fromOffset(300, 34)
-progress.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
-progress.BackgroundTransparency = 0.15
-progress.Visible = false
-progress.Parent = screen
-UiScale.Attach(progress, function(scale)
-	progress.Position = UDim2.new(0.5, 0, 0, 106 * scale)
-end)
-local progressCorner = Instance.new("UICorner")
-progressCorner.CornerRadius = UDim.new(0, 17)
-progressCorner.Parent = progress
-local fill = Instance.new("Frame")
-fill.Name = "Fill"
-fill.Size = UDim2.fromScale(0, 1)
-fill.BackgroundColor3 = Color3.fromRGB(80, 190, 255)
-fill.Parent = progress
-local fillCorner = Instance.new("UICorner")
-fillCorner.CornerRadius = UDim.new(0, 17)
-fillCorner.Parent = fill
-local progressLabel = Instance.new("TextLabel")
-progressLabel.Size = UDim2.fromScale(1, 1)
-progressLabel.BackgroundTransparency = 1
-progressLabel.Font = FONT
-progressLabel.TextSize = 20
-progressLabel.TextColor3 = Color3.new(1, 1, 1)
-progressLabel.ZIndex = 2
-progressLabel.Parent = progress
-local progressStroke = Instance.new("UIStroke")
-progressStroke.Thickness = 2
-progressStroke.Parent = progressLabel
-
 Remotes.Get("WashProgress").OnClientEvent:Connect(function(popped: number, total: number)
 	if total <= 0 then
-		progress.Visible = false
+		ObjectiveBanner.SetObjective(nil)
 		return
 	end
-	progress.Visible = true
-	progressLabel.Text = string.format("💦 세차  %d / %d", popped, total)
-	TweenService:Create(fill, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
-		Size = UDim2.fromScale(popped / total, 1),
-	}):Play()
+	ObjectiveBanner.SetObjective(string.format("💦 진흙 터뜨리기  %d / %d", popped, total), popped / total)
 end)
 
 ----------------------------------------------------------------------
--- 세차 완료 정산 패널
+-- 세차 완료: 차 위 반짝이 폭발 + 큰 +$ + 완료음 + 배너 한 줄 정산
 ----------------------------------------------------------------------
-local function showSummary(summary: { WashCash: number, Bonus: number, Total: number, Seconds: number, Popped: number })
-	local panel = Instance.new("Frame")
-	panel.Name = "WashSummary"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.42)
-	panel.Size = UDim2.fromOffset(360, 230)
-	panel.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
-	panel.BackgroundTransparency = 0.05
-	panel.Parent = screen
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 18)
-	corner.Parent = panel
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = CASH_GREEN
-	stroke.Thickness = 3
-	stroke.Parent = panel
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.4
-	scale.Parent = panel
-	local list = Instance.new("UIListLayout")
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.Padding = UDim.new(0, 6)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = panel
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 16)
-	pad.Parent = panel
-
-	local function line(text: string, size: number, color: Color3, order: number)
-		local l = Instance.new("TextLabel")
-		l.LayoutOrder = order
-		l.Size = UDim2.new(1, -24, 0, size + 8)
-		l.BackgroundTransparency = 1
-		l.Font = FONT
-		l.TextSize = size
-		l.TextColor3 = color
-		l.Text = text
-		l.Parent = panel
+local function myCarTop(): Vector3?
+	local junkyard = workspace:FindFirstChild("Junkyard")
+	local cars = junkyard and junkyard:FindFirstChild("Cars")
+	local car = cars and cars:FindFirstChild("Car_" .. player.UserId)
+	if car and car:IsA("Model") then
+		local cf, size = car:GetBoundingBox()
+		return cf.Position + Vector3.new(0, size.Y / 2 + 1, 0)
 	end
-	line("✨ 세차 완료! ✨", 34, Color3.new(1, 1, 1), 1)
-	line(
-		string.format("오염 %d개 제거  ·  %d초", summary.Popped, summary.Seconds),
-		18,
-		Color3.fromRGB(180, 190, 200),
-		2
-	)
-	line("세차 수익  " .. Format.Money(summary.WashCash), 22, CASH_GREEN, 3)
-	line("완료 보너스  " .. Format.Money(summary.Bonus), 22, COMBO_ORANGE, 4)
-	line("합계  +" .. Format.Money(summary.Total), 30, CASH_GREEN, 5)
-
-	TweenService
-		:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = UiScale.Get() })
-		:Play()
-	playSound(screen, Config.Sounds.Complete, 1, 0.6)
-	task.delay(5, function()
-		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0 })
-			:Play()
-		task.wait(0.3)
-		panel:Destroy()
-		progress.Visible = false
-	end)
+	return nil
 end
 
-Remotes.Get("WashComplete").OnClientEvent:Connect(showSummary)
+local function celebrate(position: Vector3, total: number)
+	local anchor = Instance.new("Part")
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.Position = position
+	anchor.Parent = fxFolder
+	Debris:AddItem(anchor, 3)
+
+	local sparkle = emitter(
+		anchor,
+		ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 230, 120)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 230, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+		}),
+		0.45,
+		NumberRange.new(14, 26)
+	)
+	sparkle.LightEmission = 0.8
+	sparkle.Acceleration = Vector3.new(0, -30, 0)
+	sparkle.Lifetime = NumberRange.new(0.6, 1.1)
+	sparkle:Emit(60)
+	floatingText(anchor, "+" .. Format.Money(total), CASH_GREEN, true)
+	playSound(anchor, Config.Sounds.Complete, 1, 0.6)
+	shakeCamera(0.25)
+end
+
+Remotes.Get("WashComplete").OnClientEvent
+	:Connect(function(summary: { WashCash: number, Bonus: number, Total: number, Seconds: number, Popped: number })
+		ObjectiveBanner.SetObjective(nil)
+		local top = myCarTop()
+		if top then
+			celebrate(top, summary.Total)
+		end
+		ObjectiveBanner.Flash(
+			string.format(
+				"✨ 세차 완료! +%s  (보너스 %s)",
+				Format.Money(summary.Total),
+				Format.Money(summary.Bonus)
+			),
+			CASH_GREEN,
+			3.5
+		)
+	end)

@@ -345,6 +345,7 @@ Config.Sounds = {
 	Spray = "rbxasset://sounds/swoosh.wav",
 	Pop = "rbxasset://sounds/electronicpingshort.wav",
 	Complete = "rbxasset://sounds/victory.wav",
+	Equip = "rbxasset://sounds/clickfast.wav",
 }
 
 ----------------------------------------------------------------------

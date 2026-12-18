@@ -11,14 +11,16 @@ local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local UiScale = require(Shared:WaitForChild("UiScale"))
+local ObjectiveBanner = require(script.Parent:WaitForChild("ObjectiveBanner"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
 
-local FONT = Enum.Font.FredokaOne
-local PILL_BG = Color3.fromRGB(20, 22, 28)
-local CASH_GREEN = Color3.fromRGB(90, 230, 110)
-local LEVEL_BLUE = Color3.fromRGB(80, 170, 255)
+local FONT = UiStyle.Font
+local PILL_BG = UiStyle.Colors.Panel
+local CASH_GREEN = UiStyle.Colors.Cash
+local LEVEL_BLUE = UiStyle.Colors.Level
 
 local PART_ICONS: { [string]: string } = { Wheel = "🛞", Engine = "⚙️", Spoiler = "🪽" }
 
@@ -34,7 +36,7 @@ screen.DisplayOrder = 5
 local bar = Instance.new("Frame")
 bar.Name = "TopBar"
 bar.AnchorPoint = Vector2.new(0.5, 0)
-bar.Position = UDim2.new(0.5, 0, 0, 8)
+bar.Position = UDim2.new(0.5, 0, 0, UiStyle.Margin)
 bar.Size = UDim2.fromOffset(0, 44)
 bar.AutomaticSize = Enum.AutomaticSize.X
 bar.BackgroundTransparency = 1
@@ -55,14 +57,10 @@ local function makePill(name: string, order: number, accent: Color3): Frame
 	pill.Size = UDim2.fromOffset(0, 44)
 	pill.AutomaticSize = Enum.AutomaticSize.X
 	pill.BackgroundColor3 = PILL_BG
-	pill.BackgroundTransparency = 0.15
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 22)
-	corner.Parent = pill
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = accent
-	stroke.Thickness = 2
-	stroke.Parent = pill
+	pill.BackgroundTransparency = 0.1
+	UiStyle.Corner(pill)
+	UiStyle.Gloss(pill)
+	UiStyle.Stroke(pill, accent, 2)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 16)
 	pad.PaddingRight = UDim.new(0, 16)
@@ -74,6 +72,7 @@ local function makePill(name: string, order: number, accent: Color3): Frame
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = pill
 	pill.Parent = bar
+	UiStyle.Shadow(pill, screen)
 	return pill
 end
 
@@ -97,7 +96,7 @@ local cashPill = makePill("Cash", 1, CASH_GREEN)
 local cashLabel = makeText(cashPill, "Amount", 1, CASH_GREEN, 28)
 
 -- 부품
-local partsPill = makePill("Parts", 2, Color3.fromRGB(255, 170, 60))
+local partsPill = makePill("Parts", 2, UiStyle.Colors.Parts)
 local partLabels: { [string]: TextLabel } = {}
 for i, partId in Config.PartOrder do
 	local def = Config.Parts[partId]
@@ -127,34 +126,8 @@ local xpFillCorner = Instance.new("UICorner")
 xpFillCorner.CornerRadius = UDim.new(1, 0)
 xpFillCorner.Parent = xpFill
 
--- 토스트 알림 (화면 위쪽 가운데)
-local toast = Instance.new("TextLabel")
-toast.Name = "Toast"
-toast.AnchorPoint = Vector2.new(0.5, 0)
-toast.Position = UDim2.new(0.5, 0, 0, 64)
-toast.Size = UDim2.fromOffset(0, 36)
-toast.AutomaticSize = Enum.AutomaticSize.X
-toast.BackgroundColor3 = PILL_BG
-toast.BackgroundTransparency = 1
-toast.TextTransparency = 1
-toast.Font = FONT
-toast.TextSize = 22
-toast.TextColor3 = Color3.new(1, 1, 1)
-toast.Text = ""
-toast.Parent = screen
-
--- 작은 화면에서는 상단 바 · 토스트를 함께 줄인다
+-- 작은 화면에서는 상단 바를 줄인다. 알림(토스트)은 ObjectiveBanner 의 1줄 배너로 보낸다
 UiScale.Attach(bar)
-UiScale.Attach(toast, function(scale)
-	toast.Position = UDim2.new(0.5, 0, 0, 64 * scale)
-end)
-local toastPad = Instance.new("UIPadding")
-toastPad.PaddingLeft = UDim.new(0, 14)
-toastPad.PaddingRight = UDim.new(0, 14)
-toastPad.Parent = toast
-local toastCorner = Instance.new("UICorner")
-toastCorner.CornerRadius = UDim.new(0, 12)
-toastCorner.Parent = toast
 
 screen.Parent = playerGui
 
@@ -209,19 +182,8 @@ local function bump(pill: Frame)
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
-local toastToken = 0
-local function showToast(message: string)
-	toastToken += 1
-	local token = toastToken
-	toast.Text = message
-	toast.BackgroundTransparency = 0.2
-	toast.TextTransparency = 0
-	task.delay(3, function()
-		if token ~= toastToken then
-			return
-		end
-		TweenService:Create(toast, TweenInfo.new(0.4), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
-	end)
+local function showToast(message: string, color: Color3?)
+	ObjectiveBanner.Flash(message, color, 3)
 end
 
 -- 현금 옆에서 "+$10" 이 떠올랐다 사라지는 연출
@@ -275,7 +237,7 @@ Remotes.Get("Notify").OnClientEvent:Connect(function(message: string)
 	showToast(message)
 end)
 Remotes.Get("LevelUp").OnClientEvent:Connect(function(newLevel: number)
-	showToast("⭐ 레벨 업! Lv." .. newLevel)
+	showToast("⭐ 레벨 업! Lv." .. newLevel, LEVEL_BLUE)
 	bump(levelPill)
 end)
 
@@ -288,5 +250,5 @@ updateParts()
 updateLevel()
 
 if player:GetAttribute("SaveEnabled") == false then
-	showToast("⚠️ 저장 꺼짐 (Studio API 접근 비활성) - 진행 상황이 저장되지 않습니다")
+	showToast("⚠️ 저장 꺼짐 (Studio 테스트)", UiStyle.Colors.Warning)
 end

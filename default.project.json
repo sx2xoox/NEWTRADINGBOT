@@ -2,25 +2,21 @@
   "name": "JunkyardRestorationEmpire",
   "tree": {
     "$className": "DataModel",
-
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
       }
     },
-
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
       }
     },
-
     "ServerStorage": {
       "Assets": {
         "$className": "Folder"
       }
     },
-
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
@@ -28,12 +24,62 @@
         }
       }
     },
-
     "Lighting": {
       "$properties": {
-        "ClockTime": 15.5,
+        "ClockTime": 16.5,
         "Brightness": 2.5,
-        "OutdoorAmbient": [0.55, 0.52, 0.48]
+        "OutdoorAmbient": [
+          0.55,
+          0.52,
+          0.48
+        ],
+        "Ambient": [
+          0.27,
+          0.25,
+          0.23
+        ],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.6
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.28,
+          "Offset": 0.2,
+          "Color": [
+            0.84,
+            0.76,
+            0.64
+          ],
+          "Decay": [
+            0.6,
+            0.47,
+            0.36
+          ],
+          "Glare": 0.35,
+          "Haze": 1.4
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.02,
+          "Contrast": 0.08,
+          "Saturation": 0.15,
+          "TintColor": [
+            1.0,
+            0.97,
+            0.92
+          ]
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.35,
+          "Size": 24,
+          "Threshold": 1.4
+        }
       }
     }
   }

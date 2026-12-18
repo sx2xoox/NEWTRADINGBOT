@@ -17,6 +17,9 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local UiScale = require(Shared:WaitForChild("UiScale"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -112,28 +115,50 @@ touchGui.DisplayOrder = 5
 touchGui.Enabled = false
 touchGui.Parent = playerGui
 
--- 터치 분사 버튼 (점프 버튼 왼쪽 위)
+-- 터치 분사 버튼 (점프 버튼 왼쪽). 작은 원형 아케이드 버튼, 화면을 많이 가리지 않게
+local SPRAY_SIZE = 84
 local sprayButton = Instance.new("TextButton")
 sprayButton.Name = "SprayButton"
 sprayButton.AnchorPoint = Vector2.new(1, 1)
-sprayButton.Position = UDim2.new(1, -150, 1, -40)
-sprayButton.Size = UDim2.fromOffset(96, 96)
-sprayButton.BackgroundColor3 = Color3.fromRGB(40, 140, 230)
-sprayButton.BackgroundTransparency = 0.15
+sprayButton.Position = UDim2.new(1, -150, 1, -36)
+sprayButton.Size = UDim2.fromOffset(SPRAY_SIZE, SPRAY_SIZE)
+sprayButton.BackgroundColor3 = UiStyle.Colors.Water
+sprayButton.BackgroundTransparency = 0.05
 sprayButton.AutoButtonColor = true
-sprayButton.Font = Enum.Font.FredokaOne
-sprayButton.Text = "💦\n분사"
-sprayButton.TextSize = 22
-sprayButton.TextColor3 = Color3.new(1, 1, 1)
+sprayButton.Font = UiStyle.Font
+sprayButton.Text = "💦"
+sprayButton.TextSize = 38
+sprayButton.TextColor3 = UiStyle.Colors.Text
 sprayButton.Parent = touchGui
-local sprayCorner = Instance.new("UICorner")
-sprayCorner.CornerRadius = UDim.new(0.5, 0)
-sprayCorner.Parent = sprayButton
-local sprayStroke = Instance.new("UIStroke")
-sprayStroke.Thickness = 3
-sprayStroke.Color = Color3.fromRGB(200, 235, 255)
-sprayStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-sprayStroke.Parent = sprayButton
+UiStyle.Corner(sprayButton)
+UiStyle.Gloss(sprayButton)
+UiStyle.Stroke(sprayButton, Color3.fromRGB(210, 240, 255), 3)
+UiScale.Attach(sprayButton)
+UiStyle.Shadow(sprayButton, touchGui)
+
+-- 워터건을 손에 쥘 때: 짧은 소리 + 버튼이 톡 튀어나옴
+local function equipFeedback()
+	local sound = Instance.new("Sound")
+	sound.SoundId = Config.Sounds.Equip
+	sound.Volume = 0.5
+	sound.Parent = workspace.CurrentCamera
+	sound:Play()
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+	local viewportScale = sprayButton:FindFirstChild("ViewportScale") :: UIScale?
+	if viewportScale then
+		local target = UiScale.Get()
+		viewportScale.Scale = target * 0.4
+		TweenService
+			:Create(
+				viewportScale,
+				TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = target }
+			)
+			:Play()
+	end
+end
 
 local inputContext = Instance.new("InputContext")
 inputContext.Name = "WaterGunContext"
@@ -178,6 +203,7 @@ local function bindTool(tool: Tool)
 	beam.Attachment0 = nozzle
 	inputContext.Enabled = true
 	refreshTouchUi()
+	equipFeedback()
 
 	local unequipConn: RBXScriptConnection
 	unequipConn = tool.Unequipped:Connect(function()
